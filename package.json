@@ -1,9 +1,10 @@
 {
-  "name": "vite-plugin-eleventy",
+  "type": "module",
+  "name": "@rohenha/vite-plugin-eleventy",
   "version": "1.0.0",
   "description": "Vite plugin to use Eleventy server to render HTML pages.",
   "main": "dist/index.js",
-  "types": "dist/types/types/global.d.ts",
+  "types": "dist/types/index.d.ts",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "tsc"

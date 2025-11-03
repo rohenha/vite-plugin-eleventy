@@ -1,18 +1,11 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.configureHtmlInputs = exports.startWatcher = exports.runEleventyBuild = exports.runEleventyServer = void 0;
 // Dependencies
-const child_process_1 = require("child_process");
-const chokidar_1 = require("chokidar");
-const glob_1 = require("glob");
-const path_1 = __importDefault(require("path"));
-const fs_1 = __importDefault(require("fs"));
-require("./types/global");
+import { spawn } from 'child_process';
+import { watch } from 'chokidar';
+import { glob } from 'glob';
+import path from 'path';
+import fs from 'fs';
 // Local imports
-const utils_1 = require("./utils");
+import { debounce, copyDirectory } from './utils.js';
 /**
  * @description Render log data with a specific prefix
  * @param {Buffer} data - The log data
@@ -30,9 +23,9 @@ const renderLog = (data, prefix) => {
  * @param {runEleventyServerOptions} options - Options for running Eleventy
  * @returns {Promise<ChildProcess>} - The spawned Eleventy child process
  */
-const runEleventyServer = async ({ eleventyArgs = [] }) => {
+export const runEleventyServer = async ({ eleventyArgs = [] }) => {
     console.log(`🔄 Starting Eleventy server ...`);
-    const child = (0, child_process_1.spawn)('npx', ['eleventy', '--watch', '--quiet', ...eleventyArgs], {
+    const child = spawn('npx', ['eleventy', '--watch', '--quiet', ...eleventyArgs], {
         stdio: ['pipe', 'pipe', 'pipe'],
         shell: true
     });
@@ -46,16 +39,15 @@ const runEleventyServer = async ({ eleventyArgs = [] }) => {
     });
     return child;
 };
-exports.runEleventyServer = runEleventyServer;
 /**
  * @description Run Eleventy build as a child process
  * @param {string[]} eleventyArgs - Additional arguments for Eleventy
  * @returns {Promise<void>}
  */
-const runEleventyBuild = async (eleventyArgs = []) => {
+export const runEleventyBuild = async (eleventyArgs = []) => {
     return new Promise((resolve, reject) => {
         console.log('🚀 Starting Eleventy build for production...');
-        const child = (0, child_process_1.spawn)('npx', ['eleventy', ...eleventyArgs], {
+        const child = spawn('npx', ['eleventy', ...eleventyArgs], {
             stdio: ['pipe', 'pipe', 'pipe'],
             shell: true
         });
@@ -75,19 +67,18 @@ const runEleventyBuild = async (eleventyArgs = []) => {
         });
     });
 };
-exports.runEleventyBuild = runEleventyBuild;
 /**
  * @description Start a file watcher on the Eleventy output directory to trigger Vite full reloads
  * @param {watcherOptions} options - Options for the watcher
  * @returns {FSWatcher} - The file watcher instance
  */
-const startWatcher = ({ watchDir = '_site/**/*.html', server }) => {
-    const watcher = (0, chokidar_1.watch)(watchDir, {
+export const startWatcher = ({ watchDir = '_site/**/*.html', server }) => {
+    const watcher = watch(watchDir, {
         ignored: /node_modules/,
         persistent: true,
         ignoreInitial: true // ignore initials events
     });
-    const debounceChange = (0, utils_1.debounce)(() => {
+    const debounceChange = debounce(() => {
         console.log('🔄 HTML files changed, triggering full reload...');
         server.ws.send({ type: 'full-reload' });
     }, 50);
@@ -102,34 +93,33 @@ const startWatcher = ({ watchDir = '_site/**/*.html', server }) => {
     });
     return watcher;
 };
-exports.startWatcher = startWatcher;
 /**
  * @description Configure Vite build inputs to include HTML files from Eleventy output
  * @param {configureHtmlInputsOptions} options - Options for configuring HTML inputs
  * @return {Promise<void>}
  */
-const configureHtmlInputs = async ({ config, eleventyDir, assetsDir }) => {
+export const configureHtmlInputs = async ({ config, eleventyDir, assetsDir }) => {
     console.log('🛠️ Configuring HTML inputs for Vite build...');
-    const htmlFiles = glob_1.glob.sync(`${eleventyDir}/**/*.html`);
+    const htmlFiles = glob.sync(`${eleventyDir}/**/*.html`);
     if (htmlFiles.length > 0) {
         const inputs = {};
         // Copy all HTML files
         htmlFiles.forEach(async (file) => {
-            const relativePath = path_1.default.relative(eleventyDir, file);
+            const relativePath = path.relative(eleventyDir, file);
             const key = relativePath.replace(/\.html$/, '').replace(/[\/\\]/g, '-') || 'index';
-            inputs[key] = path_1.default.resolve(file);
+            inputs[key] = path.resolve(file);
         });
         // Copy assets folder
-        const assetsSourcePath = path_1.default.resolve(assetsDir);
-        const assetsDestPath = path_1.default.join(eleventyDir, 'assets');
-        if (fs_1.default.existsSync(assetsSourcePath)) {
-            (0, utils_1.copyDirectory)(assetsSourcePath, assetsDestPath);
+        const assetsSourcePath = path.resolve(assetsDir);
+        const assetsDestPath = path.join(eleventyDir, 'assets');
+        if (fs.existsSync(assetsSourcePath)) {
+            copyDirectory(assetsSourcePath, assetsDestPath);
         }
         // Copy public folder
-        const publicSourcePath = path_1.default.resolve('public');
-        const publicDestPath = path_1.default.join(eleventyDir, 'public');
-        if (fs_1.default.existsSync(publicSourcePath)) {
-            (0, utils_1.copyDirectory)(publicSourcePath, publicDestPath);
+        const publicSourcePath = path.resolve('public');
+        const publicDestPath = path.join(eleventyDir, 'public');
+        if (fs.existsSync(publicSourcePath)) {
+            copyDirectory(publicSourcePath, publicDestPath);
         }
         // Configure vite to use the eleventyDir as root and set the inputs
         config.root = eleventyDir;
@@ -139,4 +129,3 @@ const configureHtmlInputs = async ({ config, eleventyDir, assetsDir }) => {
         console.log('📄 Files added:', Object.keys(inputs).join(', '));
     }
 };
-exports.configureHtmlInputs = configureHtmlInputs;

@@ -1,29 +1,21 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.default = vitePluginEleventy;
 // Dependencies
-const fs_1 = __importDefault(require("fs"));
-const path_1 = __importDefault(require("path"));
+import fs from 'fs';
+import path from 'path';
 // Local imports
-const middlewares_1 = require("./middlewares");
-const commands_1 = require("./commands");
-const utils_1 = require("./utils");
-require("./types/global");
+import { middlewareRoutes } from './middlewares.js';
+import { runEleventyServer, runEleventyBuild, startWatcher, configureHtmlInputs } from './commands.js';
+import { copyDirectory } from './utils.js';
 /**
  * @description Vite plugin to integrate Eleventy static site generator
  * @param {VitePluginEleventyOptions} options - Plugin configuration options
  * @returns {Plugin} - Vite plugin instance
  */
-function vitePluginEleventy({ outputDir = '_site', eleventyDir = '_dist', srcDir = 'src', assetsDir = 'assets', eleventyArgs = [] }) {
+export default function vitePluginEleventy({ outputDir = '_site', eleventyDir = '_dist', srcDir = 'src', assetsDir = 'assets', eleventyArgs = [] }) {
     let eleventyProcess = null;
     let htmlWatcher = null;
     let isProd = false;
     return {
         name: 'vite-plugin-eleventy',
-        // S'assurer que ce plugin s'exécute en dernier
         // @ts-ignore
         enforce: 'post',
         /**
@@ -33,9 +25,9 @@ function vitePluginEleventy({ outputDir = '_site', eleventyDir = '_dist', srcDir
             isProd = command === 'build';
             if (command === 'build') {
                 try {
-                    fs_1.default.rmSync(eleventyDir, { recursive: true, force: true });
-                    await (0, commands_1.runEleventyBuild)(eleventyArgs);
-                    (0, commands_1.configureHtmlInputs)({ config, eleventyDir: eleventyDir, assetsDir });
+                    fs.rmSync(eleventyDir, { recursive: true, force: true });
+                    await runEleventyBuild(eleventyArgs);
+                    configureHtmlInputs({ config, eleventyDir: eleventyDir, assetsDir });
                 }
                 catch (error) {
                     console.error('❗️ Eleventy build failed:', error);
@@ -49,15 +41,15 @@ function vitePluginEleventy({ outputDir = '_site', eleventyDir = '_dist', srcDir
         configureServer(server) {
             setTimeout(async () => {
                 if (!eleventyProcess) {
-                    eleventyProcess = await (0, commands_1.runEleventyServer)({
+                    eleventyProcess = await runEleventyServer({
                         eleventyArgs: eleventyArgs
                     });
                 }
             }, 100);
-            server.middlewares.use(middlewares_1.middlewareRoutes.bind(null, eleventyDir));
+            server.middlewares.use(middlewareRoutes.bind(null, eleventyDir));
             server.watcher.unwatch(`./${srcDir}/**/*`);
             server.watcher.unwatch(`./${eleventyDir}/**/*.html`);
-            htmlWatcher = (0, commands_1.startWatcher)({
+            htmlWatcher = startWatcher({
                 watchDir: `./${eleventyDir}/**/*.html`,
                 server
             });
@@ -66,21 +58,21 @@ function vitePluginEleventy({ outputDir = '_site', eleventyDir = '_dist', srcDir
          * @description Cleanup and copy final build from eleventyDir to outputDir
          */
         async closeBundle() {
-            if (isProd && fs_1.default.existsSync(eleventyDir)) {
-                const tmpOutputPath = path_1.default.resolve(`${eleventyDir}/${outputDir}`);
-                const finalOutputPath = path_1.default.resolve(outputDir);
+            if (isProd && fs.existsSync(eleventyDir)) {
+                const tmpOutputPath = path.resolve(`${eleventyDir}/${outputDir}`);
+                const finalOutputPath = path.resolve(outputDir);
                 console.log('📦 Copying final build from temporary folder...');
-                if (fs_1.default.existsSync(tmpOutputPath)) {
+                if (fs.existsSync(tmpOutputPath)) {
                     // Supprimer le dossier de destination s'il existe
-                    if (fs_1.default.existsSync(finalOutputPath)) {
-                        fs_1.default.rmSync(finalOutputPath, { recursive: true, force: true });
+                    if (fs.existsSync(finalOutputPath)) {
+                        fs.rmSync(finalOutputPath, { recursive: true, force: true });
                     }
                     // Copier les fichiers du dossier temporaire
-                    (0, utils_1.copyDirectory)(tmpOutputPath, finalOutputPath);
+                    copyDirectory(tmpOutputPath, finalOutputPath);
                     console.log(`✅ Build copied on final destination`);
                 }
                 // Nettoyer le dossier temporaire
-                fs_1.default.rmSync(eleventyDir, { recursive: true, force: true });
+                fs.rmSync(eleventyDir, { recursive: true, force: true });
                 console.log('🧹 Tmp folder removed');
             }
         },

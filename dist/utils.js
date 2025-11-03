@@ -1,11 +1,5 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.copyDirectory = exports.debounce = void 0;
-const fs_1 = __importDefault(require("fs"));
-const path_1 = __importDefault(require("path"));
+import fs from 'fs';
+import path from 'path';
 /**
  * Debouncing enforces that a function not be called again until a certain amount of time has passed without it being called.
  * As in "execute this function only if 100 milliseconds have passed without it being called."
@@ -25,7 +19,7 @@ const path_1 = __importDefault(require("path"));
  *    }, 50
  * ))
  */
-const debounce = (callback, delay) => {
+export const debounce = (callback, delay) => {
     let timer;
     return (...args) => {
         // eslint-disable-next-line no-undef
@@ -36,27 +30,25 @@ const debounce = (callback, delay) => {
         }, delay);
     };
 };
-exports.debounce = debounce;
 /**
  * @description Recursively copy a directory from source to destination
  * @param {string} src - Source directory path
  * @param {string} dest - Destination directory path
  * @return {void}
  */
-const copyDirectory = (src, dest) => {
-    if (!fs_1.default.existsSync(dest)) {
-        fs_1.default.mkdirSync(dest, { recursive: true });
+export const copyDirectory = (src, dest) => {
+    if (!fs.existsSync(dest)) {
+        fs.mkdirSync(dest, { recursive: true });
     }
-    const items = fs_1.default.readdirSync(src);
+    const items = fs.readdirSync(src);
     items.forEach(item => {
-        const srcPath = path_1.default.join(src, item);
-        const destPath = path_1.default.join(dest, item);
-        if (fs_1.default.statSync(srcPath).isDirectory()) {
-            (0, exports.copyDirectory)(srcPath, destPath);
+        const srcPath = path.join(src, item);
+        const destPath = path.join(dest, item);
+        if (fs.statSync(srcPath).isDirectory()) {
+            copyDirectory(srcPath, destPath);
         }
         else {
-            fs_1.default.copyFileSync(srcPath, destPath);
+            fs.copyFileSync(srcPath, destPath);
         }
     });
 };
-exports.copyDirectory = copyDirectory;

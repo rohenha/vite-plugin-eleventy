@@ -2,15 +2,15 @@
 import fs from 'fs'
 import path from 'path'
 // Local imports
-import { middlewareRoutes } from './middlewares'
-import { runEleventyServer, runEleventyBuild, startWatcher, configureHtmlInputs } from './commands'
-import { copyDirectory } from './utils'
+import { middlewareRoutes } from './middlewares.js'
+import { runEleventyServer, runEleventyBuild, startWatcher, configureHtmlInputs } from './commands.js'
+import { copyDirectory } from './utils.js'
 
 // Types
 import { type FSWatcher } from 'chokidar'
 import { type ChildProcess } from 'child_process'
 import type { ViteDevServer } from 'vite'
-import './types/global'
+
 
 /**
  * @description Vite plugin to integrate Eleventy static site generator

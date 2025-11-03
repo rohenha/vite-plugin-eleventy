@@ -4,10 +4,10 @@ import { watch } from 'chokidar'
 import { glob } from 'glob'
 import path from 'path'
 import fs from 'fs'
-import './types/global'
+
 
 // Local imports
-import { debounce, copyDirectory } from './utils'
+import { debounce, copyDirectory } from './utils.js'
 
 /**
  * @description Render log data with a specific prefix

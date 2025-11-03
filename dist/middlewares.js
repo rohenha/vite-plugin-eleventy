@@ -1,11 +1,5 @@
-"use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
-Object.defineProperty(exports, "__esModule", { value: true });
-exports.middlewareRoutes = void 0;
-const fs_1 = require("fs");
-const path_1 = __importDefault(require("path"));
+import { existsSync } from 'fs';
+import path from 'path';
 /**
  * @description Middleware to serve Eleventy generated HTML files during development
  * @param eleventyDir The directory where Eleventy outputs HTML files
@@ -14,7 +8,7 @@ const path_1 = __importDefault(require("path"));
  * @param next The next middleware function
  * @return void
  */
-const middlewareRoutes = (eleventyDir, req, res, next) => {
+export const middlewareRoutes = (eleventyDir, req, res, next) => {
     let filePath = '';
     if (req.url) {
         // Check if the URL ends with '/' or '.html' to serve index.html or the HTML file
@@ -23,8 +17,8 @@ const middlewareRoutes = (eleventyDir, req, res, next) => {
             if (req.url.endsWith('/') && !req.url.endsWith('index.html')) {
                 filePath = req.url + 'index.html';
             }
-            const fullPath = path_1.default.join(process.cwd(), eleventyDir, filePath);
-            if ((0, fs_1.existsSync)(fullPath)) {
+            const fullPath = path.join(process.cwd(), eleventyDir, filePath);
+            if (existsSync(fullPath)) {
                 // Laisser Vite servir le fichier depuis _dist
                 req.url = `/${eleventyDir}${filePath}`;
             }
@@ -34,12 +28,11 @@ const middlewareRoutes = (eleventyDir, req, res, next) => {
         const lastSegment = urlSplitted[urlSplitted.length - 1];
         if (lastSegment && !lastSegment.includes('.')) {
             filePath = req.url + '/index.html';
-            const fullPath = path_1.default.join(process.cwd(), eleventyDir, filePath);
-            if ((0, fs_1.existsSync)(fullPath)) {
+            const fullPath = path.join(process.cwd(), eleventyDir, filePath);
+            if (existsSync(fullPath)) {
                 req.url = `/${eleventyDir}${filePath}`;
             }
         }
     }
     next();
 };
-exports.middlewareRoutes = middlewareRoutes;

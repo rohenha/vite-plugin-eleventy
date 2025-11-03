@@ -1,4 +1,3 @@
-import './types/global';
 /**
  * @description Vite plugin to integrate Eleventy static site generator
  * @param {VitePluginEleventyOptions} options - Plugin configuration options

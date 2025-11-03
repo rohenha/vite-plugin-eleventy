@@ -1,5 +1,4 @@
 import { ChildProcess } from 'child_process';
-import './types/global';
 /**
  * @description Start Eleventy in watch mode as a child process
  * @param {runEleventyServerOptions} options - Options for running Eleventy
